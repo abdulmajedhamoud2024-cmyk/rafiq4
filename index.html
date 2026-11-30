@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الدخول الآمن وإدارة الحسابات</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+    }
+    .auth-box { max-width: 440px; margin: 0 auto; }
+    h1, h2, h3 { margin-top: 0; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 18px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: 2px solid rgba(30, 64, 175, 0.25); border-color: var(--primary); }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { width: 100%; background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-biometric {
+      width: 100%;
+      margin-top: 10px;
+      background: #0f766e;
+      color: #fff;
+    }
+    .btn-biometric:hover { background: #115e59; }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+    .btn-danger { background: var(--danger); color: #fff; padding: 7px 12px; font-size: 0.85rem; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert.error { display: block; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+    .alert.success { display: block; background: #f0fdf4; color: var(--success); border: 1px solid #bbf7d0; }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .user-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .avatar-lg, .avatar-sm {
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #e2e8f0;
+      flex-shrink: 0;
+    }
+    .avatar-lg { width: 64px; height: 64px; }
+    .avatar-sm { width: 36px; height: 36px; vertical-align: middle; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fafbfc;
+    }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { background: #f1f5f9; }
+    .note {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- شاشة تسجيل الدخول أو التأسيس الأول -->
+    <div id="authScreen" class="auth-box">
+      <h1 id="authTitle">تسجيل الدخول</h1>
+      <p id="authSubtitle" class="subtitle">أدخل اسم المستخدم وكلمة المرور للوصول إلى النظام.</p>
+
+      <div id="authAlert" class="alert"></div>
+
+      <!-- نموذج تسجيل الدخول -->
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="loginUsername">اسم المستخدم</label>
+          <input id="loginUsername" name="username" type="text" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">كلمة المرور</label>
+          <input id="loginPassword" name="password" type="password" required autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn-primary">دخول</button>
+        <button id="biometricLoginBtn" type="button" class="btn-biometric">تسجيل الدخول ببصمة اليد</button>
+      </form>
+
+      <!-- نموذج إنشاء أول حساب مدير فقط عندما لا يوجد أي حساب حقيقي -->
+      <form id="bootstrapForm" class="hidden" autocomplete="off">
+        <div class="field">
+          <label for="bootUsername">اسم مستخدم المدير العام</label>
+          <input id="bootUsername" name="bootUsername" type="text" required minlength="3" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="bootPassword">كلمة المرور (6 أحرف على الأقل)</label>
+          <input id="bootPassword" name="bootPassword" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="bootPasswordConfirm">تأكيد كلمة المرور</label>
+          <input id="bootPasswordConfirm" name="bootPasswordConfirm" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn-primary">إنشاء حساب المدير وتفعيل النظام</button>
+      </form>
+
+      <div class="note">
+        لا توجد أي كلمات مرور أو حسابات افتراضية مسبقة. عند فتح الرابط لأول مرة بدون حسابات، يلزم إنشاء حساب مدير أول صراحةً.
+      </div>
+    </div>
+
+    <!-- لوحة التطبيق بعد الدخول الناجح -->
+    <div id="appScreen" class="hidden">
+      <div class="topbar">
+        <div class="user-header">
+          <img id="currentUserAvatar" class="avatar-lg" alt="الصورة الشخصية" />
+          <div>
+            <h2 id="welcomeText">مرحباً بك</h2>
+            <span>الدور الحالي: <span id="currentRoleBadge" class="badge"></span></span>
+          </div>
+        </div>
+        <button id="logoutBtn" type="button" class="btn-secondary">تسجيل الخروج</button>
+      </div>
+
+      <div id="appAlert" class="alert"></div>
+
+      <div class="grid">
+        <!-- الملف الشخصي: الصورة الشخصية وبصمة اليد لجميع المستخدمين بمن فيهم المدير العام -->
+        <div class="panel">
+          <h3>الحساب الشخصي (الصورة والبصمة)</h3>
+          <p class="subtitle">يمكن لأي مستخدم — بما في ذلك المدير العام — إضافة أو تحديث صورته الشخصية وتفعيل بصمة اليد لجهازه.</p>
+
+          <div class="field">
+            <label for="profileAvatarInput">تحديث الصورة الشخصية</label>
+            <input id="profileAvatarInput" type="file" accept="image/*" />
+          </div>
+          <div class="actions-row">
+            <button id="removeAvatarBtn" type="button" class="btn-secondary">إزالة الصورة الشخصية</button>
+            <button id="enrollBiometricBtn" type="button" class="btn-outline">تفعيل / ربط بصمة اليد</button>
+          </div>
+          <p id="biometricStatusText" class="subtitle" style="margin-top: 10px; margin-bottom: 0;"></p>
+        </div>
+
+        <!-- إضافة حساب جديد اختيارية عند الطلب (مدير / معلم / مستخدم) -->
+        <div id="createAccountPanel" class="panel hidden">
+          <h3>إضافة حساب جديد</h3>
+          <p class="subtitle">هذه الخطوة اختيارية؛ حسابك الحالي جاهز ومفعّل بالكامل ويمكنك تعديل صورتك وبصمتك فوراً.</p>
+          <form id="createUserForm" autocomplete="off">
+            <div class="field">
+              <label for="newUsername">اسم المستخدم</label>
+              <input id="newUsername" name="newUsername" type="text" minlength="3" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="newPassword">كلمة المرور (6 أحرف على الأقل)</label>
+              <input id="newPassword" name="newPassword" type="password" minlength="6" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label for="newRole">الدور / الصلاحية</label>
+              <select id="newRole" name="newRole">
+                <option value="teacher">معلم (teacher)</option>
+                <option value="admin">مدير (admin)</option>
+                <option value="user">مستخدم (user)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary">إضافة الحساب وتفعيله</button>
+          </form>
+        </div>
+
+        <!-- قائمة الحسابات المسجلة -->
+        <div class="panel" style="grid-column: 1 / -1;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <h3 style="margin:0;">الحسابات المسجلة</h3>
+            <button id="toggleCreateAccountBtn" type="button" class="btn-outline">+ إضافة حساب جديد</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>الصورة</th>
+                <th>اسم المستخدم</th>
+                <th>الدور</th>
+                <th>البصمة</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "app_verified_accounts_v7";
+      const SESSION_KEY = "app_verified_session_v7";
+      const DB_NAME = "AppAuthDB_v7";
+      const STORE_NAME = "accounts";
+
+      const ROLE_LABELS = {
+        admin: "مدير",
+        teacher: "معلم",
+        user: "مستخدم"
+      };
+
+      const ALLOWED_ROLES = new Set(["admin", "teacher", "user"]);
+
+      const DEFAULT_AVATAR =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">' +
+            '<rect width="80" height="80" rx="40" fill="#cbd5e1"/>' +
+            '<circle cx="40" cy="30" r="14" fill="#475569"/>' +
+            '<path d="M16 68c2-13 12-20 24-20s22 7 24 20" fill="#475569"/>' +
+          "</svg>"
+        );
+
+      let memoryAccounts = [];
+      let memorySession = null;
+
+      function normalizeUsername(u) {
+        return String(u || "").trim().toLowerCase();
+      }
+
+      function normalizeRole(r) {
+        const val = String(r || "").trim().toLowerCase();
+        return ALLOWED_ROLES.has(val) ? val : "user";
+      }
+
+      function bytesToBase64Url(bytes) {
+        let bin = "";
+        const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function base64UrlToBytes(b64url) {
+        const padded = String(b64url).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64url.length + 3) % 4);
+        const bin = atob(padded);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function fallbackSha256Hex(str) {
+        function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+        const utf8 = new TextEncoder().encode(str);
+        const bitLen = utf8.length * 8;
+        const withOne = new Uint8Array(utf8.length + 1);
+        withOne.set(utf8);
+        withOne[utf8.length] = 0x80;
+        const padLen = (64 - ((withOne.length + 8) % 64)) % 64;
+        const msg = new Uint8Array(withOne.length + padLen + 8);
+        msg.set(withOne);
+        const dv = new DataView(msg.buffer);
+        dv.setUint32(msg.length - 4, bitLen >>> 0, false);
+
+        const k = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+
+        for (let off = 0; off < msg.length; off += 64) {
+          const w = new Uint32Array(64);
+          for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(7, w[i - 15]) ^ rotr(18, w[i - 15]) ^ (w[i - 15] >>> 3);
+            const s1 = rotr(17, w[i - 2]) ^ rotr(19, w[i - 2]) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+          }
+          let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + k[i] + w[i]) >>> 0;
+            const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) >>> 0;
+            h = g; g = f; f = e; e = (d + temp1) >>> 0;
+            d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+          }
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+          h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+        }
+        return [h0, h1, h2, h3, h4, h5, h6, h7]
+          .map((n) => n.toString(16).padStart(8, "0"))
+          .join("");
+      }
+
+      async function hashPassword(password, saltHex) {
+        const usedSaltHex =
+          saltHex && /^[0-9a-fA-F]{16,}$/.test(saltHex.trim())
+            ? saltHex.trim().toLowerCase()
+            : Array.from(crypto.getRandomValues(new Uint8Array(16)))
+                .map((b) => b.toString(16).padStart(2, "0"))
+                .join("");
+
+        try {
+          if (crypto && crypto.subtle && window.isSecureContext) {
+            const enc = new TextEncoder();
+            const saltBytes = new Uint8Array(usedSaltHex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+            const keyMaterial = await crypto.subtle.importKey(
+              "raw",
+              enc.encode(String(password)),
+              { name: "PBKDF2" },
+              false,
+              ["deriveBits"]
+            );
+            const derivedBits = await crypto.subtle.deriveBits(
+              {
+                name: "PBKDF2",
+                salt: saltBytes,
+                iterations: 100000,
+                hash: "SHA-256"
+              },
+              keyMaterial,
+              256
+            );
+            const hashHex = Array.from(new Uint8Array(derivedBits))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+            return { saltHex: usedSaltHex, hashHex };
+          }
+        } catch (_err) {}
+
+        const mixed = `${usedSaltHex}:${String(password)}:${usedSaltHex.split("").reverse().join("")}`;
+        const hashHex = fallbackSha256Hex(mixed);
+        return { saltHex: usedSaltHex, hashHex };
+      }
+
+      function isValidAccountRecord(acc) {
+        if (!acc || typeof acc !== "object") return false;
+        const username = normalizeUsername(acc.username);
+        const saltHex = typeof acc.saltHex === "string" ? acc.saltHex.trim() : "";
+        const hashHex = typeof acc.hashHex === "string" ? acc.hashHex.trim() : "";
+        if (!username || username.length < 3) return false;
+        if (!saltHex || saltHex.length < 16) return false;
+        if (!hashHex || hashHex.length < 32) return false;
+        if (acc.active === false) return false;
+        return true;
+      }
+
+      function sanitizeAccount(acc) {
+        return {
+          username: normalizeUsername(acc.username),
+          role: normalizeRole(acc.role),
+          saltHex: acc.saltHex.trim(),
+          hashHex: acc.hashHex.trim(),
+          avatar: typeof acc.avatar === "string" && acc.avatar.startsWith("data:image/") ? acc.avatar : "",
+          biometricCredentialId: typeof acc.biometricCredentialId === "string" ? acc.biometricCredentialId : "",
+          active: true,
+          createdAt: acc.createdAt || new Date().toISOString()
+        };
+      }
+
+      function loadAccountsFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(isValidAccountRecord).map(sanitizeAccount);
+        } catch (_err) {
+          return [];
+        }
+      }
+
+      function saveAccountsToStorage(accounts) {
+        const clean = (Array.isArray(accounts) ? accounts : []).filter(isValidAccountRecord).map(sanitizeAccount);
+        memoryAccounts = clean;
+        const serialized = JSON.stringify(clean);
+        try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_e) {}
+        try { sessionStorage.setItem(STORAGE_KEY, serialized); } catch (_e) {}
+      }
+
+      function openAuthDB() {
+        return new Promise((resolve) => {
+          try {
+            if (!("indexedDB" in window)) {
+              resolve(null);
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "username" });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_err) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function syncAccountsToIDB(accounts) {
+        try {
+          const db = await openAuthDB();
+          if (!db) return;
+          await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            store.clear();
+            for (const acc of accounts) {
+              if (isValidAccountRecord(acc)) store.put(sanitizeAccount(acc));
+            }
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        } catch (_err) {}
+      }
+
+      async function loadAccountsFromIDB() {
+        try {
+          const db = await openAuthDB();
+          if (!db) return [];
+          return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = () => {
+              const list = Array.isArray(req.result)
+                ? req.result.filter(isValidAccountRecord).map(sanitizeAccount)
+                : [];
+              resolve(list);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch (_err) {
+          return [];
+        }
+      }
+
+      async function getAllVerifiedAccounts() {
+        const lsAccounts = loadAccountsFromStorage();
+        const idbAccounts = await loadAccountsFromIDB();
+        const map = new Map();
+        for (const acc of memoryAccounts) {
+          if (isValidAccountRecord(acc)) map.set(normalizeUsername(acc.username), sanitizeAccount(acc));
+        }
+        for (const acc of idbAccounts) {
+          if (isValidAccountRecord(acc)) map.set(normalizeUsername(acc.username), sanitizeAccount(acc));
+        }
+        for (const acc of lsAccounts) {
+          if (isValidAccountRecord(acc)) map.set(normalizeUsername(acc.username), sanitizeAccount(acc));
+        }
+        const merged = Array.from(map.values()).filter(isValidAccountRecord);
+        saveAccountsToStorage(merged);
+        await syncAccountsToIDB(merged);
+        return merged;
+      }
+
+      function showAlert(el, message, type) {
+        el.textContent = message;
+        el.className = "alert " + (type || "error");
+      }
+
+      function clearAlert(el) {
+        el.textContent = "";
+        el.className = "alert";
+      }
+
+      function getCurrentSession() {
+        try {
+          let raw = "";
+          try { raw = localStorage.getItem(SESSION_KEY) || ""; } catch (_e) {}
+          if (!raw) {
+            try { raw = sessionStorage.getItem(SESSION_KEY) || ""; } catch (_e) {}
+          }
+          if (raw) {
+            const session = JSON.parse(raw);
+            if (session && typeof session === "object") {
+              const username = normalizeUsername(session.username);
+              const role = normalizeRole(session.role);
+              const token = typeof session.token === "string" ? session.token : "";
+              if (username && session.authenticatedAt && token) {
+                memorySession = { username, role, token, authenticatedAt: session.authenticatedAt };
+                return memorySession;
+              }
+            }
+          }
+        } catch (_err) {}
+        return memorySession;
+      }
+
+      function setSession(account) {
+        const session = {
+          username: normalizeUsername(account.username),
+          role: normalizeRole(account.role),
+          token: account.hashHex.slice(0, 24),
+          authenticatedAt: Date.now()
+        };
+        memorySession = session;
+        const serialized = JSON.stringify(session);
+        try { localStorage.setItem(SESSION_KEY, serialized); } catch (_e) {}
+        try { sessionStorage.setItem(SESSION_KEY, serialized); } catch (_e) {}
+      }
+
+      function clearSession() {
+        memorySession = null;
+        try { localStorage.removeItem(SESSION_KEY); } catch (_e) {}
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (_e) {}
+      }
+
+      function openDashboardDirectly(account, accountsList) {
+        const activeRole = normalizeRole(account.role);
+        setSession(account);
+
+        const authScreen = document.getElementById("authScreen");
+        const appScreen = document.getElementById("appScreen");
+        authScreen.classList.add("hidden");
+        authScreen.style.display = "none";
+        appScreen.classList.remove("hidden");
+        appScreen.style.display = "block";
+
+        document.getElementById("currentUserAvatar").src = account.avatar || DEFAULT_AVATAR;
+        document.getElementById("welcomeText").textContent = "مرحباً، " + account.username;
+        document.getElementById("currentRoleBadge").textContent = ROLE_LABELS[activeRole] || activeRole;
+
+        const bioStatus = document.getElementById("biometricStatusText");
+        if (!isWebAuthnSupported()) {
+          bioStatus.textContent = "ملاحظة: جهازك/متصفحك الحالي لا يدعم WebAuthn للبصمة.";
+        } else if (account.biometricCredentialId) {
+          bioStatus.textContent = "بصمة اليد مفعّلة ومرتبطة بحسابك على هذا الجهاز.";
+        } else {
+          bioStatus.textContent = "بصمة اليد غير مفعّلة بعد لهذا الحساب.";
+        }
+
+        // زر إضافة حساب جديد ظاهر للمدير/المعلم، واللوحة تبقى مخفية حتى يطلبها المستخدم
+        const toggleBtn = document.getElementById("toggleCreateAccountBtn");
+        const canCreateAccounts = activeRole === "admin" || activeRole === "teacher";
+        toggleBtn.classList.toggle("hidden", !canCreateAccounts);
+        if (!canCreateAccounts) {
+          document.getElementById("createAccountPanel").classList.add("hidden");
+        }
+
+        const tbody = document.getElementById("usersTableBody");
+        tbody.innerHTML = "";
+
+        const list = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : [account];
+
+        for (const acc of list) {
+          const tr = document.createElement("tr");
+
+          const tdAvatar = document.createElement("td");
+          const img = document.createElement("img");
+          img.className = "avatar-sm";
+          img.alt = acc.username;
+          img.src = acc.avatar || DEFAULT_AVATAR;
+          tdAvatar.appendChild(img);
+
+          const tdUser = document.createElement("td");
+          tdUser.textContent = acc.username;
+
+          const tdRole = document.createElement("td");
+          tdRole.textContent = ROLE_LABELS[acc.role] || acc.role;
+
+          const tdBio = document.createElement("td");
+          tdBio.textContent = acc.biometricCredentialId ? "مفعّلة" : "غير مفعّلة";
+
+          const tdStatus = document.createElement("td");
+          tdStatus.textContent = "مفعل";
+
+          const tdAction = document.createElement("td");
+          if (activeRole === "admin" && normalizeUsername(acc.username) !== normalizeUsername(account.username)) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-danger";
+            delBtn.textContent = "حذف";
+            delBtn.addEventListener("click", async () => {
+              const updated = (await getAllVerifiedAccounts()).filter(
+                (item) => normalizeUsername(item.username) !== normalizeUsername(acc.username)
+              );
+              saveAccountsToStorage(updated);
+              await syncAccountsToIDB(updated);
+              await renderAppView(getCurrentSession());
+            });
+            tdAction.appendChild(delBtn);
+          } else {
+            tdAction.textContent = "—";
+          }
+
+          tr.appendChild(tdAvatar);
+          tr.appendChild(tdUser);
+          tr.appendChild(tdRole);
+          tr.appendChild(tdBio);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        }
+      }
+
+      function readImageAsCompressedDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("يرجى اختيار ملف صورة صالح."));
+            return;
+          }
+          if (file.size > 4 * 1024 * 1024) {
+            reject(new Error("حجم الصورة كبير جداً (الحد الأقصى 4 ميجابايت)."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxSide = 256;
+              let w = img.width;
+              let h = img.height;
+              if (w > h && w > maxSide) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else if (h >= w && h > maxSide) {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            img.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+            img.src = reader.result;
+          };
+          reader.onerror = () => reject(new Error("تعذر تحميل الملف."));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function isWebAuthnSupported() {
+        return Boolean(
+          window.PublicKeyCredential &&
+          navigator.credentials &&
+          typeof navigator.credentials.create === "function" &&
+          typeof navigator.credentials.get === "function"
+        );
+      }
+
+      async function enrollBiometricForAccount(account) {
+        if (!isWebAuthnSupported()) {
+          throw new Error("المتصفح أو الجهاز الحالي لا يدعم تسجيل الدخول ببصمة اليد (WebAuthn).");
+        }
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = new TextEncoder().encode(account.username);
+        const rpId = window.location.hostname || "localhost";
+
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            rp: { name: "نظام الدخول الآمن", id: rpId },
+            user: {
+              id: userId,
+              name: account.username,
+              displayName: account.username
+            },
+            challenge,
+            pubKeyCredParams: [
+              { type: "public-key", alg: -7 },
+              { type: "public-key", alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              userVerification: "required"
+            },
+            timeout: 60000,
+            attestation: "none"
+          }
+        });
+
+        if (!credential || !credential.rawId) {
+          throw new Error("لم يتم إتمام تسجيل البصمة.");
+        }
+        return bytesToBase64Url(credential.rawId);
+      }
+
+      async function authenticateWithBiometric(accounts, targetUsername) {
+        if (!isWebAuthnSupported()) {
+          throw new Error("المتصفح أو الجهاز الحالي لا يدعم الدخول ببصمة اليد.");
+        }
+        const candidates = targetUsername
+          ? accounts.filter((a) => normalizeUsername(a.username) === normalizeUsername(targetUsername) && a.biometricCredentialId)
+          : accounts.filter((a) => Boolean(a.biometricCredentialId));
+
+        if (candidates.length === 0) {
+          throw new Error("لا يوجد حساب مرتبط ببصمة اليد على هذا الجهاز بعد. سجل الدخول أولاً وفعّل البصمة من الحساب الشخصي.");
+        }
+
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const allowCredentials = candidates.map((acc) => ({
+          type: "public-key",
+          id: base64UrlToBytes(acc.biometricCredentialId)
+        }));
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials,
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+
+        if (!assertion || !assertion.rawId) {
+          throw new Error("فشل التحقق من بصمة اليد.");
+        }
+
+        const usedId = bytesToBase64Url(assertion.rawId);
+        const matched = candidates.find((acc) => acc.biometricCredentialId === usedId);
+        if (!matched) {
+          throw new Error("بصمة اليد لا تطابق أي حساب مسجل.");
+        }
+        return matched;
+      }
+
+      async function renderAuthView() {
+        const accounts = await getAllVerifiedAccounts();
+        const authScreen = document.getElementById("authScreen");
+        const appScreen = document.getElementById("appScreen");
+        const loginForm = document.getElementById("loginForm");
+        const bootstrapForm = document.getElementById("bootstrapForm");
+        const authTitle = document.getElementById("authTitle");
+        const authSubtitle = document.getElementById("authSubtitle");
+        const authAlert = document.getElementById("authAlert");
+
+        clearAlert(authAlert);
+        appScreen.classList.add("hidden");
+        appScreen.style.display = "none";
+        authScreen.classList.remove("hidden");
+        authScreen.style.display = "block";
+
+        if (accounts.length === 0) {
+          authTitle.textContent = "تأسيس حساب المدير الأول";
+          authSubtitle.textContent = "لا توجد حسابات مسجلة حالياً. أنشئ حساب المدير العام لبدء استخدام النظام بأمان.";
+          loginForm.classList.add("hidden");
+          bootstrapForm.classList.remove("hidden");
+        } else {
+          authTitle.textContent = "تسجيل الدخول";
+          authSubtitle.textContent = "أدخل اسم المستخدم وكلمة المرور أو استخدم بصمة اليد.";
+          bootstrapForm.classList.add("hidden");
+          loginForm.classList.remove("hidden");
+        }
+      }
+
+      async function renderAppView(session) {
+        if (!session) {
+          await renderAuthView();
+          return;
+        }
+        const accounts = await getAllVerifiedAccounts();
+        const matchingAccount = accounts.find(
+          (a) => normalizeUsername(a.username) === normalizeUsername(session.username)
+        );
+
+        if (
+          !matchingAccount ||
+          !isValidAccountRecord(matchingAccount) ||
+          session.token !== matchingAccount.hashHex.slice(0, 24)
+        ) {
+          clearSession();
+          await renderAuthView();
+          return;
+        }
+
+        openDashboardDirectly(matchingAccount, accounts);
+      }
+
+      document.getElementById("toggleCreateAccountBtn").addEventListener("click", () => {
+        const panel = document.getElementById("createAccountPanel");
+        panel.classList.toggle("hidden");
+      });
+
+      // إنشاء أول حساب مدير والانتقال المباشر إلى لوحة النظام
+      document.getElementById("bootstrapForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const authAlert = document.getElementById("authAlert");
+        clearAlert(authAlert);
+
+        const username = normalizeUsername(document.getElementById("bootUsername").value);
+        const password = document.getElementById("bootPassword").value;
+        const confirm = document.getElementById("bootPasswordConfirm").value;
+
+        if (username.length < 3) {
+          showAlert(authAlert, "اسم المستخدم يجب أن يكون 3 أحرف على الأقل.", "error");
+          return;
+        }
+        if (password.length < 6) {
+          showAlert(authAlert, "كلمة المرور يجب أن تكون 6 أحرف على الأقل.", "error");
+          return;
+        }
+        if (password !== confirm) {
+          showAlert(authAlert, "تأكيد كلمة المرور غير متطابق.", "error");
+          return;
+        }
+
+        const existing = await getAllVerifiedAccounts();
+        if (existing.length > 0) {
+          await renderAuthView();
+          return;
+        }
+
+        const { saltHex, hashHex } = await hashPassword(password);
+        const adminAccount = sanitizeAccount({
+          username,
+          role: "admin",
+          saltHex,
+          hashHex,
+          avatar: "",
+          biometricCredentialId: "",
+          active: true,
+          createdAt: new Date().toISOString()
+        });
+
+        const updated = [adminAccount];
+        saveAccountsToStorage(updated);
+        openDashboardDirectly(adminAccount, updated);
+        await syncAccountsToIDB(updated);
+      });
+
+      // تسجيل الدخول بكلمة المرور والانتقال الفوري إلى لوحة النظام
+      document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const authAlert = document.getElementById("authAlert");
+        clearAlert(authAlert);
+
+        const username = normalizeUsername(document.getElementById("loginUsername").value);
+        const password = document.getElementById("loginPassword").value;
+
+        if (!username || !password) {
+          showAlert(authAlert, "يرجى إدخال اسم المستخدم وكلمة المرور.", "error");
+          return;
+        }
+
+        const accounts = await getAllVerifiedAccounts();
+        const account = accounts.find((a) => normalizeUsername(a.username) === username);
+
+        if (!account || !isValidAccountRecord(account)) {
+          showAlert(authAlert, "بيانات الدخول غير صحيحة أو الحساب غير موجود.", "error");
+          return;
+        }
+
+        const computed = await hashPassword(password, account.saltHex);
+        if (computed.hashHex !== account.hashHex) {
+          showAlert(authAlert, "كلمة المرور غير صحيحة.", "error");
+          return;
+        }
+
+        document.getElementById("loginPassword").value = "";
+        openDashboardDirectly(account, accounts);
+        await syncAccountsToIDB(accounts);
+      });
+
+      // تسجيل الدخول ببصمة اليد والانتقال الفوري إلى لوحة النظام
+      document.getElementById("biometricLoginBtn").addEventListener("click", async () => {
+        const authAlert = document.getElementById("authAlert");
+        clearAlert(authAlert);
+        try {
+          const accounts = await getAllVerifiedAccounts();
+          const targetUser = normalizeUsername(document.getElementById("loginUsername").value);
+          const matched = await authenticateWithBiometric(accounts, targetUser || "");
+          openDashboardDirectly(matched, accounts);
+          await syncAccountsToIDB(accounts);
+        } catch (err) {
+          showAlert(authAlert, err && err.message ? err.message : "تعذر تسجيل الدخول ببصمة اليد.", "error");
+        }
+      });
+
+      document.getElementById("profileAvatarInput").addEventListener("change", async (e) => {
+        const appAlert = document.getElementById("appAlert");
+        clearAlert(appAlert);
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const session = getCurrentSession();
+        if (!session) return;
+
+        try {
+          const dataUrl = await readImageAsCompressedDataUrl(file);
+          const accounts = await getAllVerifiedAccounts();
+          let activeAcc = null;
+          const updated = accounts.map((acc) => {
+            if (normalizeUsername(acc.username) === normalizeUsername(session.username)) {
+              activeAcc = sanitizeAccount({ ...acc, avatar: dataUrl });
+              return activeAcc;
+            }
+            return acc;
+          });
+          saveAccountsToStorage(updated);
+          if (activeAcc) openDashboardDirectly(activeAcc, updated);
+          showAlert(appAlert, "تم تحديث الصورة الشخصية لحسابك بنجاح.", "success");
+          await syncAccountsToIDB(updated);
+          e.target.value = "";
+        } catch (err) {
+          e.target.value = "";
+          showAlert(appAlert, err && err.message ? err.message : "تعذر حفظ الصورة الشخصية.", "error");
+        }
+      });
+
+      document.getElementById("removeAvatarBtn").addEventListener("click", async () => {
+        const appAlert = document.getElementById("appAlert");
+        clearAlert(appAlert);
+        const session = getCurrentSession();
+        if (!session) return;
+
+        const accounts = await getAllVerifiedAccounts();
+        let activeAcc = null;
+        const updated = accounts.map((acc) => {
+          if (normalizeUsername(acc.username) === normalizeUsername(session.username)) {
+            activeAcc = sanitizeAccount({ ...acc, avatar: "" });
+            return activeAcc;
+          }
+          return acc;
+        });
+        saveAccountsToStorage(updated);
+        if (activeAcc) openDashboardDirectly(activeAcc, updated);
+        showAlert(appAlert, "تمت إزالة الصورة الشخصية.", "success");
+        await syncAccountsToIDB(updated);
+      });
+
+      document.getElementById("enrollBiometricBtn").addEventListener("click", async () => {
+        const appAlert = document.getElementById("appAlert");
+        clearAlert(appAlert);
+        const session = getCurrentSession();
+        if (!session) return;
+
+        try {
+          const accounts = await getAllVerifiedAccounts();
+          const currentAcc = accounts.find((a) => normalizeUsername(a.username) === normalizeUsername(session.username));
+          if (!currentAcc) return;
+
+          const credId = await enrollBiometricForAccount(currentAcc);
+          let activeAcc = null;
+          const updated = accounts.map((acc) => {
+            if (normalizeUsername(acc.username) === normalizeUsername(session.username)) {
+              activeAcc = sanitizeAccount({ ...acc, biometricCredentialId: credId });
+              return activeAcc;
+            }
+            return acc;
+          });
+          saveAccountsToStorage(updated);
+          if (activeAcc) openDashboardDirectly(activeAcc, updated);
+          showAlert(appAlert, "تم ربط بصمة اليد بحسابك بنجاح ويمكنك استخدامها في تسجيل الدخول.", "success");
+          await syncAccountsToIDB(updated);
+        } catch (err) {
+          showAlert(appAlert, err && err.message ? err.message : "تعذر ربط بصمة اليد.", "error");
+        }
+      });
+
+      document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const appAlert = document.getElementById("appAlert");
+        clearAlert(appAlert);
+
+        const session = getCurrentSession();
+        if (!session) {
+          await renderAuthView();
+          return;
+        }
+
+        const newUsername = normalizeUsername(document.getElementById("newUsername").value);
+        const newPassword = document.getElementById("newPassword").value;
+        const newRole = normalizeRole(document.getElementById("newRole").value);
+
+        if (newUsername.length < 3) {
+          showAlert(appAlert, "اسم المستخدم الجديد يجب أن يكون 3 أحرف على الأقل.", "error");
+          return;
+        }
+        if (newPassword.length < 6) {
+          showAlert(appAlert, "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.", "error");
+          return;
+        }
+
+        const accounts = await getAllVerifiedAccounts();
+        if (accounts.some((a) => normalizeUsername(a.username) === newUsername)) {
+          showAlert(appAlert, "اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.", "error");
+          return;
+        }
+
+        const { saltHex, hashHex } = await hashPassword(newPassword);
+        const createdAccount = sanitizeAccount({
+          username: newUsername,
+          role: newRole,
+          saltHex,
+          hashHex,
+          avatar: "",
+          biometricCredentialId: "",
+          active: true,
+          createdAt: new Date().toISOString()
+        });
+
+        const updated = [...accounts, createdAccount];
+        saveAccountsToStorage(updated);
+        document.getElementById("createUserForm").reset();
+        document.getElementById("createAccountPanel").classList.add("hidden");
+
+        const currentAccount = updated.find((a) => normalizeUsername(a.username) === normalizeUsername(session.username));
+        if (currentAccount) openDashboardDirectly(currentAccount, updated);
+        showAlert(
+          appAlert,
+          `تم إضافة وتفعيل حساب "${newUsername}" بدور (${ROLE_LABELS[newRole]}) بنجاح ويمكنه الدخول فوراً.`,
+          "success"
+        );
+        await syncAccountsToIDB(updated);
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        clearSession();
+        document.getElementById("loginUsername").value = "";
+        document.getElementById("loginPassword").value = "";
+        await renderAuthView();
+      });
+
+      window.addEventListener("DOMContentLoaded", async () => {
+        const session = getCurrentSession();
+        if (session) {
+          await renderAppView(session);
+        } else {
+          await renderAuthView();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
